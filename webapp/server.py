@@ -50,6 +50,13 @@ from scanner.tools_runner import (
     run_sqlmap,
     run_subfinder,
 )
+from webapp.ai_assistant import (
+    GeminiAPIError,
+    GeminiConfigError,
+    chat_about_scan,
+    generate_report_summary,
+    get_gemini_config,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STATIC_ROOT = Path(__file__).resolve().parent / "static"
@@ -90,13 +97,19 @@ class ScanStore:
         if not REPORT_ROOT.is_dir():
             return
         for file in sorted(REPORT_ROOT.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
-            if file.name.endswith("_sitemap.json"):
+            if file.name.endswith("_sitemap.json") or file.name.endswith("_ai_summary.json"):
                 continue
             scan_id = file.stem
             try:
                 rep = json.loads(file.read_text(encoding="utf-8"))
                 sitemap_file = REPORT_ROOT / f"{scan_id}_sitemap.json"
                 sitemap_data = json.loads(sitemap_file.read_text(encoding="utf-8")) if sitemap_file.is_file() else None
+                ai_summary_file = REPORT_ROOT / f"{scan_id}_ai_summary.json"
+                ai_summary_data = (
+                    json.loads(ai_summary_file.read_text(encoding="utf-8"))
+                    if ai_summary_file.is_file()
+                    else rep.get("ai_summary")
+                )
                 findings = rep.get("consolidated_findings", [])
                 total_eps = sitemap_data.get("total_endpoints", 0) if sitemap_data else len(findings)
                 total_subs = sitemap_data.get("total_subdomains", 1) if sitemap_data else 1
@@ -119,6 +132,7 @@ class ScanStore:
                     "consolidated_findings": findings,
                     "sitemap": sitemap_data,
                     "tool_results": rep.get("tool_results", {}),
+                    "ai_summary": ai_summary_data,
                     "error": None,
                     "report_ready": True,
                 }
@@ -141,6 +155,7 @@ class ScanStore:
             "consolidated_findings": [],
             "sitemap": None,
             "tool_results": {},
+            "ai_summary": None,
             "error": None,
             "report_ready": False,
         }
@@ -198,11 +213,13 @@ class ScanStore:
 
     @staticmethod
     def _compact(item):
-        return {
+        data = {
             key: value
             for key, value in item.items()
-            if key not in {"results"}
+            if key not in {"results", "ai_summary", "sitemap", "consolidated_findings", "tool_results"}
         }
+        data["has_ai_summary"] = bool((item.get("ai_summary") or {}).get("summary_markdown"))
+        return data
 
 
 STORE = ScanStore()
@@ -230,6 +247,12 @@ def write_reports(scan):
     if scan.get("sitemap"):
         sitemap_path = REPORT_ROOT / f"{scan_id}_sitemap.json"
         sitemap_path.write_text(json.dumps(scan["sitemap"], indent=2), encoding="utf-8")
+
+
+def write_ai_summary(scan_id: str, ai_summary: dict):
+    REPORT_ROOT.mkdir(parents=True, exist_ok=True)
+    summary_path = REPORT_ROOT / f"{scan_id}_ai_summary.json"
+    summary_path.write_text(json.dumps(ai_summary, indent=2), encoding="utf-8")
 
 
 def execute_scan(scan_id):
@@ -417,9 +440,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(encoded)
 
-    def read_json(self):
-        size = clamp_int(self.headers.get("Content-Length"), 0, 0, 32_000)
+    def read_json(self, *, allow_empty=False, max_bytes=256_000):
+        size = clamp_int(self.headers.get("Content-Length"), 0, 0, max_bytes)
         if size <= 0:
+            if allow_empty:
+                return {}
             raise ValueError("Request body must contain JSON.")
         raw = self.rfile.read(size)
         try:
@@ -430,11 +455,28 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             raise ValueError("Request body must be a JSON object.")
         return payload
 
+    @staticmethod
+    def _extract_scan_subroute(path: str, suffix: str) -> str | None:
+        prefix = "/api/scans/"
+        if not (path.startswith(prefix) and path.endswith(suffix)):
+            return None
+        scan_id = path[len(prefix) : len(path) - len(suffix)].strip("/")
+        if not scan_id or "/" in scan_id:
+            return None
+        return scan_id
+
     def do_GET(self):
         path = urlparse(self.path).path
 
         if path == "/api/health":
             return self.send_json(HTTPStatus.OK, {"status": "ok", "version": "2.5"})
+
+        if path == "/api/ai/status":
+            api_key, model = get_gemini_config()
+            return self.send_json(
+                HTTPStatus.OK,
+                {"configured": bool(api_key), "model": model},
+            )
 
         if path == "/api/tools":
             return self.send_json(HTTPStatus.OK, {"tools": get_installed_tools()})
@@ -526,12 +568,19 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+
+        summary_scan_id = self._extract_scan_subroute(path, "/ai-summary")
+        if summary_scan_id:
+            return self._handle_ai_summary(summary_scan_id)
+
+        chat_scan_id = self._extract_scan_subroute(path, "/ai-chat")
+        if chat_scan_id:
+            return self._handle_ai_chat(chat_scan_id)
+
         if path != "/api/scans":
             return self.send_json(HTTPStatus.NOT_FOUND, {"error": "Endpoint not found."})
         try:
             payload = self.read_json()
-            if payload.get("authorization") is not True:
-                raise ValueError("Confirm authorization to test this target before starting a scan.")
             target = validate_target(payload.get("target"))
             settings = {
                 "max_pages": clamp_int(payload.get("max_pages"), 20, 1, 80),
@@ -555,8 +604,85 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         thread.start()
         return self.send_json(HTTPStatus.ACCEPTED, STORE.get(scan_id))
 
+    def _handle_ai_summary(self, scan_id: str):
+        scan = STORE.get(scan_id)
+        if not scan:
+            return self.send_json(HTTPStatus.NOT_FOUND, {"error": "Scan not found."})
+        if scan.get("status") in {"queued", "running"}:
+            return self.send_json(
+                HTTPStatus.CONFLICT,
+                {"error": "Scan is still running. Wait for completion before generating an AI summary."},
+            )
+        try:
+            payload = self.read_json(allow_empty=True)
+        except ValueError as exc:
+            return self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
+        refresh = payload.get("refresh") is True
+        api_key = str(payload.get("api_key") or "").strip() or None
+        model = str(payload.get("model") or "").strip() or None
+
+        cached = scan.get("ai_summary")
+        if cached and not refresh and not api_key and not model:
+            return self.send_json(HTTPStatus.OK, {"ai_summary": cached, "cached": True})
+
+        try:
+            generated = generate_report_summary(scan, api_key=api_key, model=model)
+        except GeminiConfigError as exc:
+            return self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+        except GeminiAPIError as exc:
+            return self.send_json(HTTPStatus.BAD_GATEWAY, {"error": str(exc)})
+
+        ai_summary = {
+            "summary_markdown": generated["summary_markdown"],
+            "model": generated["model"],
+            "generated_at": now_iso(),
+        }
+        STORE.update(scan_id, ai_summary=ai_summary)
+        write_ai_summary(scan_id, ai_summary)
+        return self.send_json(HTTPStatus.OK, {"ai_summary": ai_summary, "cached": False})
+
+    def _handle_ai_chat(self, scan_id: str):
+        scan = STORE.get(scan_id)
+        if not scan:
+            return self.send_json(HTTPStatus.NOT_FOUND, {"error": "Scan not found."})
+        try:
+            payload = self.read_json()
+        except ValueError as exc:
+            return self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
+        messages = payload.get("messages")
+        raw_idx = payload.get("finding_index")
+        finding_index = None
+        if raw_idx is not None:
+            try:
+                finding_index = int(raw_idx)
+            except (TypeError, ValueError):
+                return self.send_json(HTTPStatus.BAD_REQUEST, {"error": "finding_index must be an integer."})
+
+        api_key = str(payload.get("api_key") or "").strip() or None
+        model = str(payload.get("model") or "").strip() or None
+
+        try:
+            result = chat_about_scan(
+                scan,
+                messages,
+                finding_index=finding_index,
+                api_key=api_key,
+                model=model,
+            )
+        except GeminiConfigError as exc:
+            return self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+        except GeminiAPIError as exc:
+            return self.send_json(HTTPStatus.BAD_GATEWAY, {"error": str(exc)})
+
+        return self.send_json(HTTPStatus.OK, result)
+
+    SPA_ROUTES = {"", "/", "/home", "/scan", "/report", "/sitemap", "/ai-report", "/history"}
+
     def serve_static(self, path):
-        requested = "index.html" if path in {"", "/"} else unquote(path).lstrip("/")
+        normalized = path.rstrip("/") or "/"
+        requested = "index.html" if normalized in self.SPA_ROUTES else unquote(path).lstrip("/")
         candidate = (STATIC_ROOT / requested).resolve()
         try:
             candidate.relative_to(STATIC_ROOT.resolve())

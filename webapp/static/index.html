@@ -3,432 +3,720 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#000a04">
-    <title>TARSPECTRA | Web Vulnerability Scanner</title>
+    <meta name="theme-color" content="#050508">
+    <title>Tarspectra — Web Vulnerability Intelligence</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <!-- Matrix Rain Canvas -->
+    <!-- Subtle Crimson Matrix Rain Background -->
     <canvas id="matrix-canvas" aria-hidden="true"></canvas>
 
-    <div class="app-wrapper">
-      <!-- Top Navigation Bar -->
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="Tarspectra Home">
-          <span class="brand-hexagon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
-              <path d="M12 8v8"/><path d="M8 12h8"/>
-            </svg>
-          </span>
-          <div class="brand-text">
-            <span class="brand-title">TARSPECTRA</span>
-            <span class="brand-subtitle">Attack Surface Scanner v2.5</span>
-          </div>
-        </a>
+    <div class="app-shell">
+      <!-- Mobile Sidebar Backdrop -->
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
-        <div class="engines-bar" id="engines-bar">
-          <span class="engine-badge active" title="Nuclei CVE Engine">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            Nuclei
-          </span>
-          <span class="engine-badge active" title="Subfinder OSINT">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            Subfinder
-          </span>
-          <span class="engine-badge active" title="Nikto Web Server Scanner">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-            Nikto
-          </span>
-          <span class="engine-badge active" title="Nmap HTTP Scripts">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2 6.3-6.4 2 2-6.3z"/></svg>
-            Nmap
-          </span>
-          <span class="engine-badge active" title="sqlmap Injection">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-            sqlmap
-          </span>
-          <span class="engine-badge active" title="Shodan Attack Surface & CVE Intelligence">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            Shodan
-          </span>
-        </div>
-
-        <div class="topbar-actions">
-          <button id="toggle-rain" class="pill-btn rain-active" type="button" title="Toggle Matrix Rain">
-            <span class="rain-dot"></span> Matrix
-          </button>
-          <span id="connection" class="connection-pill"><span class="pulse-dot"></span> Ready</span>
-        </div>
-      </header>
-
-      <!-- Hero -->
-      <section class="hero-section">
-        <div class="hero-content">
-          <p class="hero-eyebrow">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            OSINT · CVE · INJECT · RECON
-          </p>
-          <h1>Web Vulnerability<br><em>Intelligence Platform</em></h1>
-        </div>
-        <div class="guardrail-box">
-          <div class="guardrail-badge">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            Authorized Use Only
-          </div>
-          <p>Scan only targets you own or have written authorization to test.</p>
-        </div>
-      </section>
-
-      <!-- Scan Configuration -->
-      <section class="card config-card" aria-labelledby="config-heading">
-        <div class="card-head">
-          <div>
-            <span class="card-eyebrow">// SCAN CONFIGURATION</span>
-            <h2 id="config-heading">Target &amp; Scope</h2>
-          </div>
-        </div>
-
-        <form id="scan-form">
-          <div class="target-input-group">
-            <label for="target" class="field-label">Target URL</label>
-            <div class="input-with-icon">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-              </span>
-              <input id="target" name="target" type="url" inputmode="url" placeholder="https://target.example.com" required autocomplete="url">
+      <!-- Left Navigation Sidebar -->
+      <aside id="app-sidebar" class="sidebar" aria-label="Primary Sidebar">
+        <div class="sidebar-header">
+          <a class="brand" href="/" data-route="home" aria-label="Tarspectra Overview">
+            <span class="brand-mark">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+                <circle cx="12" cy="12" r="2.5"/>
+              </svg>
+            </span>
+            <div class="brand-text">
+              <span class="brand-title">TARSPECTRA</span>
+              <span class="brand-version">DAST &amp; ASM v2.5</span>
             </div>
+          </a>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Workspace Navigation">
+          <span class="nav-group-label">Workspace</span>
+          <a href="/" class="nav-link active" data-route="home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Overview</span>
+          </a>
+          <a href="/scan" class="nav-link" data-route="scan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="3" x2="12" y2="12"/></svg>
+            <span>New Scan</span>
+          </a>
+
+          <span class="nav-group-label">Intelligence</span>
+          <a href="/report" class="nav-link" data-route="report">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Reports</span>
+            <span id="nav-findings-badge" class="nav-badge hidden">0</span>
+          </a>
+          <a href="/ai-report" class="nav-link" data-route="ai-report">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>AI Analyst</span>
+          </a>
+          <a href="/history" class="nav-link" data-route="history">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+            <span>Scan History</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="system-status-card">
+            <div class="system-status-row">
+              <span id="connection" class="connection-pill"><span class="pulse-dot"></span> Connecting</span>
+            </div>
+            <span id="sidebar-engines-count" class="system-status-meta">Checking engines…</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace Area -->
+      <div class="workspace-main">
+        <!-- Sticky Top Utility Bar -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="sidebar-toggle-btn" class="icon-btn" type="button" title="Toggle Navigation Menu" aria-label="Toggle Navigation Menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div class="breadcrumb">
+              <span class="breadcrumb-root">Workspace</span>
+              <span class="breadcrumb-sep">/</span>
+              <span id="topbar-page-title" class="breadcrumb-current">Overview</span>
+            </div>
+            <span id="topbar-active-target" class="active-target-chip hidden"></span>
           </div>
 
-          <div class="config-grid">
-            <label class="field-select">
-              <span class="field-label">Crawl Scope</span>
-              <select id="max-pages" name="max-pages">
-                <option value="15">15 pages (Fast)</option>
-                <option value="30" selected>30 pages (Balanced)</option>
-                <option value="60">60 pages (Deep)</option>
-                <option value="80">80 pages (Full)</option>
-              </select>
-            </label>
-            <label class="field-select">
-              <span class="field-label">Crawl Depth</span>
-              <select id="max-depth" name="max-depth">
-                <option value="1">Depth 1</option>
-                <option value="2" selected>Depth 2</option>
-                <option value="3">Depth 3</option>
-              </select>
-            </label>
-            <label class="field-select">
-              <span class="field-label">Tool Timeout</span>
-              <select id="tool-timeout" name="tool-timeout">
-                <option value="90">90s (Fast)</option>
-                <option value="180" selected>180s (Standard)</option>
-                <option value="300">300s (Deep)</option>
-              </select>
-            </label>
-          </div>
-
-          <!-- Engine Selector Grid -->
-          <div class="tools-selector-section">
-            <div class="selector-header">
-              <span class="field-label">// ACTIVE ENGINES</span>
-              <span class="selector-note">Toggle scan modules</span>
-            </div>
-
-            <div class="tools-grid">
-              <label class="tool-checkbox-card">
-                <input id="run-nuclei" type="checkbox" checked>
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                      Nuclei CVE Engine
-                    </span>
-                    <span class="tool-tag tag-verified">CVE</span>
-                  </div>
-                  <p class="tool-desc">ProjectDiscovery templates — confirmed CVEs, exposed configs, API leaks.</p>
-                </div>
-              </label>
-
-              <label class="tool-checkbox-card">
-                <input id="run-subfinder" type="checkbox" checked>
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                      Subfinder OSINT
-                    </span>
-                    <span class="tool-tag tag-passive">Passive</span>
-                  </div>
-                  <p class="tool-desc">Certificate transparency logs &amp; DNS — subdomain enumeration.</p>
-                </div>
-              </label>
-
-              <label class="tool-checkbox-card">
-                <input id="run-nikto" type="checkbox" checked>
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-                      Nikto Server Scan
-                    </span>
-                    <span class="tool-tag tag-tuned">Server</span>
-                  </div>
-                  <p class="tool-desc">Dangerous files, outdated packages, directory indexing, SSL flaws.</p>
-                </div>
-              </label>
-
-              <label class="tool-checkbox-card">
-                <input id="run-nmap" type="checkbox">
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2 6.3-6.4 2 2-6.3z"/></svg>
-                      Nmap HTTP Scripts
-                    </span>
-                    <span class="tool-tag tag-network">NSE</span>
-                  </div>
-                  <p class="tool-desc">HTTP NSE scripts — strict parsing, rejects false statements.</p>
-                </div>
-              </label>
-
-              <label class="tool-checkbox-card">
-                <input id="run-sqlmap" type="checkbox">
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-                      sqlmap SQLi
-                    </span>
-                    <span class="tool-tag tag-safe">Read-Only</span>
-                  </div>
-                  <p class="tool-desc">URL parameter injection detection — risk=1, zero DB writes.</p>
-                </div>
-              </label>
-
-              <label class="tool-checkbox-card">
-                <input id="run-shodan" type="checkbox" checked>
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                      Shodan OSINT
-                    </span>
-                    <span class="tool-tag tag-verified">OSINT</span>
-                  </div>
-                  <p class="tool-desc">IP intelligence, open ports, exposed databases, and known CVEs.</p>
-                </div>
-              </label>
-
-              <label class="tool-checkbox-card">
-                <input id="safe-reflection" type="checkbox">
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                      Param Reflection
-                    </span>
-                    <span class="tool-tag tag-harmless">Canary</span>
-                  </div>
-                  <p class="tool-desc">Harmless token injection — verifies response reflection.</p>
-                </div>
-              </label>
-
-              <label class="tool-checkbox-card">
-                <input id="check-headers" type="checkbox" checked>
-                <div class="tool-card-body">
-                  <div class="tool-title-row">
-                    <span class="tool-name">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                      Headers &amp; Hardening
-                    </span>
-                    <span class="tool-tag tag-passive">Passive</span>
-                  </div>
-                  <p class="tool-desc">CSP, HSTS, frame protections — HTML documents only.</p>
-                </div>
-              </label>
-            </div>
-
-            <div class="shodan-key-bar">
-              <label for="shodan-api-key" class="field-label" style="margin-bottom:4px">// SHODAN API KEY (OPTIONAL)</label>
-              <input id="shodan-api-key" type="password" placeholder="Leave blank to use free Shodan InternetDB (zero config)" autocomplete="off">
-            </div>
-          </div>
-
-          <!-- Authorization & Submit -->
-          <div class="auth-bar">
-            <label class="consent-checkbox">
-              <input id="authorization" type="checkbox" required>
-              <span>I own this target or have explicit written authorization to conduct this security audit.</span>
-            </label>
-            <button id="start-scan" type="submit" class="cyber-btn primary">
-              <span class="btn-text">Execute Scan</span>
-              <span class="btn-arrow">→</span>
+          <div class="topbar-actions">
+            <button id="toggle-rain" class="btn btn-ghost btn-sm rain-active" type="button" title="Toggle Matrix Background">
+              <span class="rain-dot"></span>
+              Matrix Rain
             </button>
           </div>
-          <p id="form-message" class="form-message" role="status"></p>
-        </form>
-      </section>
+        </header>
 
-      <!-- Live Status & Monitor -->
-      <section id="status-panel" class="card status-panel hidden" aria-live="polite">
-        <div class="status-header">
-          <div class="status-left">
-            <span id="status-dot" class="status-dot"></span>
-            <div>
-              <span id="scan-status" class="status-tag">INITIALIZING</span>
-              <h3 id="status-stage">Preparing environment…</h3>
-            </div>
-          </div>
-          <button id="toggle-log-btn" class="pill-btn" type="button">Terminal ▼</button>
-        </div>
-
-        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
-
-        <div class="progress-metrics">
-          <div class="metric"><strong id="metric-subdomains">0</strong><span>Subdomains</span></div>
-          <div class="metric"><strong id="metric-pages-found">0</strong><span>Endpoints</span></div>
-          <div class="metric"><strong id="metric-pages-scanned">0</strong><span>Audited</span></div>
-          <div class="metric"><strong id="metric-findings">0</strong><span>Findings</span></div>
-        </div>
-
-        <div id="log-drawer" class="log-drawer">
-          <div class="terminal-bar">
-            <span>▶ LIVE LOG</span>
-            <button id="clear-log-btn" type="button" class="tiny-btn">Clear</button>
-          </div>
-          <pre id="log-output" class="log-output"></pre>
-        </div>
-      </section>
-
-      <!-- Results Panel: Dual-View -->
-      <section id="results-panel" class="results-container hidden">
-        <div class="view-switcher-bar">
-          <div class="main-tabs" role="tablist">
-            <button id="tab-sitemap-btn" class="main-tab active" type="button" role="tab" aria-selected="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-              Site Map <span id="sitemap-count-pill" class="tab-pill">0</span>
-            </button>
-            <button id="tab-findings-btn" class="main-tab" type="button" role="tab" aria-selected="false">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              Vulnerabilities <span id="findings-count-pill" class="tab-pill">0</span>
-            </button>
-          </div>
-          <div class="export-actions">
-            <button id="download-sitemap-btn" class="pill-btn export-btn" type="button">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Site Map
-            </button>
-            <button id="download-report-btn" class="pill-btn export-btn" type="button">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Report JSON
-            </button>
-          </div>
-        </div>
-
-        <!-- VIEW 1: SITE MAP -->
-        <div id="sitemap-view" class="view-content active" role="tabpanel">
-          <div class="sitemap-overview-card">
-            <div class="sitemap-meta">
-              <span class="card-eyebrow">// APEX DOMAIN</span>
-              <h2 id="sitemap-root-domain">target.example.com</h2>
-            </div>
-            <div class="sitemap-stats-row">
-              <div class="sitemap-stat">
-                <span class="num" id="sitemap-total-subs">0</span>
-                <span class="lbl">Subdomains</span>
-              </div>
-              <div class="sitemap-stat">
-                <span class="num" id="sitemap-total-eps">0</span>
-                <span class="lbl">Endpoints</span>
+        <div class="page-container">
+          <!-- =============================================================== -->
+          <!-- SUBPAGE 1: OVERVIEW DASHBOARD                                   -->
+          <!-- =============================================================== -->
+          <main id="page-home" class="subpage-view" data-page="home">
+            <div class="page-intro">
+              <div>
+                <h1>Security Posture Overview</h1>
+                <p>Launch target assessments, inspect attack surfaces, and triage consolidated vulnerabilities.</p>
               </div>
             </div>
-          </div>
 
-          <div class="sitemap-filter-bar">
-            <input id="sitemap-search" type="search" placeholder="Filter subdomains, paths, endpoints…">
-            <button id="expand-all-subs" class="tiny-btn" type="button">Expand All</button>
-            <button id="collapse-all-subs" class="tiny-btn" type="button">Collapse All</button>
-          </div>
+            <!-- Quick Scan Bar -->
+            <section class="surface-card quick-scan-card anim-card">
+              <form id="home-quick-scan-form" class="home-quick-scan">
+                <div class="input-with-icon home-quick-input">
+                  <span class="input-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  </span>
+                  <input id="home-quick-target" type="url" inputmode="url" placeholder="https://app.example.com — Enter target URL to launch scan" required>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                  Run Quick Scan
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+                <a href="/scan" class="btn btn-ghost" data-route="scan">Advanced Options</a>
+              </form>
+            </section>
 
-          <div class="sitemap-subbar">
-            <div class="sitemap-mode-tabs">
-              <button id="sitemap-flowchart-btn" class="sm-mode-tab active" type="button">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h3m0 0h3a3 3 0 0 0 3-3V9"/><path d="M12 15v-3"/></svg>
-                Flowchart View
-              </button>
-              <button id="sitemap-treelist-btn" class="sm-mode-tab" type="button">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                List View
-              </button>
+            <!-- KPI Metrics Grid -->
+            <section class="kpi-grid" aria-label="Key Metrics">
+              <div class="kpi-card anim-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Saved Assessments</span>
+                  <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+                </div>
+                <strong id="home-stat-scans" class="kpi-value">0</strong>
+                <span class="kpi-foot">Persisted target reports</span>
+              </div>
+
+              <div class="kpi-card kpi-warn anim-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Latest Actionable Findings</span>
+                  <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+                </div>
+                <strong id="home-stat-findings" class="kpi-value">0</strong>
+                <span id="home-stat-latest-target" class="kpi-foot">No completed scan yet</span>
+              </div>
+
+              <div class="kpi-card anim-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Latest Attack Surface</span>
+                  <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/></svg></span>
+                </div>
+                <strong id="home-stat-endpoints" class="kpi-value">0</strong>
+                <span class="kpi-foot">Discovered endpoints</span>
+              </div>
+
+              <div class="kpi-card kpi-accent anim-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Active Engines</span>
+                  <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                </div>
+                <strong id="home-engines-summary" class="kpi-value">0</strong>
+                <span id="home-stat-ai" class="kpi-foot">AI Analyst Ready</span>
+              </div>
+            </section>
+
+            <!-- Latest Severity Posture + Engines Strip -->
+            <section class="overview-split">
+              <div class="surface-card anim-card">
+                <div class="section-head">
+                  <div>
+                    <h2>Latest Scan Severity Distribution</h2>
+                    <p class="section-sub">Click any severity segment to filter findings in the report.</p>
+                  </div>
+                </div>
+                <div id="home-severity-bar" class="severity-bar-widget">
+                  <div class="sev-bar-track"></div>
+                  <div class="sev-bar-legend">
+                    <span>No scan data loaded</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="surface-card anim-card">
+                <div class="section-head">
+                  <div>
+                    <h2>Detection Engines</h2>
+                    <p class="section-sub">Installed CLI and OSINT integrations.</p>
+                  </div>
+                </div>
+                <div class="engines-bar" id="engines-bar">
+                  <span class="engine-badge active">Nuclei</span>
+                  <span class="engine-badge active">Subfinder</span>
+                  <span class="engine-badge active">Nikto</span>
+                  <span class="engine-badge active">Nmap</span>
+                  <span class="engine-badge active">sqlmap</span>
+                  <span class="engine-badge active">Shodan</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Recent Assessments Data Table -->
+            <section class="surface-card anim-card">
+              <div class="section-head">
+                <div>
+                  <h2>Recent Assessments</h2>
+                  <p class="section-sub">Click any row to inspect consolidated vulnerabilities or choose a specific view.</p>
+                </div>
+                <a href="/history" class="btn btn-ghost btn-sm" data-route="history">View Full Archive</a>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Target</th>
+                      <th>Coverage</th>
+                      <th>Findings</th>
+                      <th>Status</th>
+                      <th class="col-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="home-recent-tbody">
+                    <tr><td colspan="5" class="table-empty">No scan sessions recorded yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </main>
+
+          <!-- =============================================================== -->
+          <!-- SUBPAGE 2: NEW SCAN & LIVE MONITOR                              -->
+          <!-- =============================================================== -->
+          <main id="page-scan" class="subpage-view hidden" data-page="scan">
+            <div class="page-intro">
+              <div>
+                <h1>Configure Security Scan</h1>
+                <p>Define crawl boundaries, select active detection modules, and stream execution logs in real time.</p>
+              </div>
             </div>
-            <div class="sitemap-quick-filters">
-              <span class="sm-filter-label">Filter:</span>
-              <button id="filter-all-eps" class="sm-qfilter active" data-qfilter="all" type="button">All Endpoints</button>
-              <button id="filter-forms-eps" class="sm-qfilter" data-qfilter="forms" type="button">Forms Only</button>
-              <button id="filter-params-eps" class="sm-qfilter" data-qfilter="params" type="button">Parameters Only</button>
+
+            <section class="surface-card anim-card">
+              <form id="scan-form">
+                <div class="target-input-group">
+                  <label for="target" class="field-label">Target URL</label>
+                  <div class="input-with-icon">
+                    <span class="input-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    </span>
+                    <input id="target" name="target" type="url" inputmode="url" placeholder="https://target.example.com" required autocomplete="url">
+                  </div>
+                </div>
+
+                <div class="config-grid">
+                  <label class="field-select">
+                    <span class="field-label">Crawl Scope</span>
+                    <select id="max-pages" name="max-pages">
+                      <option value="15">15 pages (Fast)</option>
+                      <option value="30" selected>30 pages (Balanced)</option>
+                      <option value="60">60 pages (Deep)</option>
+                      <option value="80">80 pages (Full)</option>
+                    </select>
+                  </label>
+                  <label class="field-select">
+                    <span class="field-label">Crawl Depth</span>
+                    <select id="max-depth" name="max-depth">
+                      <option value="1">Depth 1</option>
+                      <option value="2" selected>Depth 2</option>
+                      <option value="3">Depth 3</option>
+                    </select>
+                  </label>
+                  <label class="field-select">
+                    <span class="field-label">Tool Timeout</span>
+                    <select id="tool-timeout" name="tool-timeout">
+                      <option value="90">90s (Fast)</option>
+                      <option value="180" selected>180s (Standard)</option>
+                      <option value="300">300s (Deep)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="tools-selector-section">
+                  <div class="selector-header">
+                    <span class="field-label">Detection Engines</span>
+                    <span class="selector-note">Enable or disable modules for this assessment</span>
+                  </div>
+
+                  <div class="tools-grid">
+                    <label class="tool-checkbox-card">
+                      <input id="run-nuclei" type="checkbox" checked>
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">Nuclei CVE Engine</span>
+                          <span class="tool-tag tag-verified">CVE</span>
+                        </div>
+                        <p class="tool-desc">Template-based checks for confirmed CVEs, exposed configs, and leaks.</p>
+                      </div>
+                    </label>
+
+                    <label class="tool-checkbox-card">
+                      <input id="run-subfinder" type="checkbox" checked>
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">Subfinder OSINT</span>
+                          <span class="tool-tag tag-passive">Passive</span>
+                        </div>
+                        <p class="tool-desc">Certificate transparency and passive DNS subdomain enumeration.</p>
+                      </div>
+                    </label>
+
+                    <label class="tool-checkbox-card">
+                      <input id="run-nikto" type="checkbox" checked>
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">Nikto Server Scan</span>
+                          <span class="tool-tag tag-tuned">Server</span>
+                        </div>
+                        <p class="tool-desc">Audits dangerous files, outdated software, and server misconfigs.</p>
+                      </div>
+                    </label>
+
+                    <label class="tool-checkbox-card">
+                      <input id="run-nmap" type="checkbox">
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">Nmap HTTP Scripts</span>
+                          <span class="tool-tag tag-network">NSE</span>
+                        </div>
+                        <p class="tool-desc">Strict-parsed HTTP NSE checks for service and endpoint flaws.</p>
+                      </div>
+                    </label>
+
+                    <label class="tool-checkbox-card">
+                      <input id="run-sqlmap" type="checkbox">
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">sqlmap SQLi</span>
+                          <span class="tool-tag tag-safe">Read-Only</span>
+                        </div>
+                        <p class="tool-desc">Safe parameter SQL injection verification (risk=1, no writes).</p>
+                      </div>
+                    </label>
+
+                    <label class="tool-checkbox-card">
+                      <input id="run-shodan" type="checkbox" checked>
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">Shodan OSINT</span>
+                          <span class="tool-tag tag-verified">OSINT</span>
+                        </div>
+                        <p class="tool-desc">Public IP intelligence, open ports, services, and known CVEs.</p>
+                      </div>
+                    </label>
+
+                    <label class="tool-checkbox-card">
+                      <input id="safe-reflection" type="checkbox">
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">Parameter Reflection</span>
+                          <span class="tool-tag tag-harmless">Canary</span>
+                        </div>
+                        <p class="tool-desc">Harmless canary token check to verify parameter reflection.</p>
+                      </div>
+                    </label>
+
+                    <label class="tool-checkbox-card">
+                      <input id="check-headers" type="checkbox" checked>
+                      <div class="tool-card-body">
+                        <div class="tool-title-row">
+                          <span class="tool-name">Headers &amp; Hardening</span>
+                          <span class="tool-tag tag-passive">Passive</span>
+                        </div>
+                        <p class="tool-desc">CSP, HSTS, framing, and cookie security audits on HTML pages.</p>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="shodan-key-bar">
+                    <label for="shodan-api-key" class="field-label">Shodan API Key (Optional)</label>
+                    <input id="shodan-api-key" type="password" placeholder="Leave blank to use free Shodan InternetDB" autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="form-actions-bar">
+                  <span class="scan-ready-hint">Results are automatically consolidated and saved to Scan History.</span>
+                  <button id="start-scan" type="submit" class="btn btn-primary">
+                    <span class="btn-text">Execute Scan</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                  </button>
+                </div>
+                <p id="form-message" class="form-message" role="status"></p>
+              </form>
+            </section>
+
+            <!-- Live Status & Monitor -->
+            <section id="status-panel" class="surface-card status-panel hidden anim-card" aria-live="polite">
+              <div class="status-header">
+                <div class="status-left">
+                  <span id="status-dot" class="status-dot"></span>
+                  <div>
+                    <span id="scan-status" class="status-tag">INITIALIZING</span>
+                    <h3 id="status-stage">Preparing environment…</h3>
+                  </div>
+                </div>
+                <div class="status-header-actions">
+                  <button id="scan-open-report-btn" class="btn btn-primary btn-sm hidden" type="button">View Report</button>
+                  <button id="scan-open-ai-btn" class="btn btn-ghost btn-sm hidden" type="button">AI Summary</button>
+                  <button id="toggle-log-btn" class="btn btn-ghost btn-sm" type="button">Toggle Logs</button>
+                </div>
+              </div>
+
+              <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+
+              <div class="progress-metrics">
+                <div class="metric"><strong id="metric-subdomains">0</strong><span>Subdomains</span></div>
+                <div class="metric"><strong id="metric-pages-found">0</strong><span>Endpoints</span></div>
+                <div class="metric"><strong id="metric-pages-scanned">0</strong><span>Audited</span></div>
+                <div class="metric"><strong id="metric-findings">0</strong><span>Findings</span></div>
+              </div>
+
+              <div id="log-drawer" class="log-drawer">
+                <div class="terminal-bar">
+                  <span>Execution Output</span>
+                  <button id="clear-log-btn" type="button" class="tiny-btn">Clear</button>
+                </div>
+                <pre id="log-output" class="log-output"></pre>
+              </div>
+            </section>
+          </main>
+
+          <!-- =============================================================== -->
+          <!-- SUBPAGE 3: REPORT & SITE MAP                                    -->
+          <!-- =============================================================== -->
+          <main id="page-report" class="subpage-view hidden" data-page="report">
+            <div class="page-intro">
+              <div>
+                <h1>Assessment Report</h1>
+                <p>Consolidated vulnerability findings with affected endpoints and hierarchical site map.</p>
+              </div>
+              <div class="scan-switcher-bar">
+                <label for="report-scan-select" class="sr-only">Select Scan Report</label>
+                <select id="report-scan-select" class="scan-select-dropdown"></select>
+                <button id="report-to-ai-btn" class="btn btn-primary btn-sm" type="button">AI Report Summary</button>
+              </div>
             </div>
-          </div>
 
-          <!-- Flowchart Visual Graph View -->
-          <div id="sitemap-flowchart-container" class="flowchart-container">
-            <div id="flowchart-canvas-view" class="flowchart-canvas-view"></div>
-          </div>
+            <div id="report-empty-state" class="surface-card empty-page-card hidden">
+              <p>No scan report selected yet. Run a scan or pick an existing assessment from history.</p>
+              <div class="empty-page-actions">
+                <a href="/scan" class="btn btn-primary" data-route="scan">New Scan</a>
+                <a href="/history" class="btn btn-ghost" data-route="history">Scan History</a>
+              </div>
+            </div>
 
-          <!-- Detailed List View -->
-          <div id="subdomains-tree-list" class="subdomains-tree-list hidden"></div>
+            <section id="results-panel" class="results-container hidden">
+              <div class="view-switcher-bar">
+                <div class="main-tabs" role="tablist">
+                  <button id="tab-findings-btn" class="main-tab active" type="button" role="tab" aria-selected="true">
+                    Vulnerabilities <span id="findings-count-pill" class="tab-pill">0</span>
+                  </button>
+                  <button id="tab-sitemap-btn" class="main-tab" type="button" role="tab" aria-selected="false">
+                    Site Map <span id="sitemap-count-pill" class="tab-pill">0</span>
+                  </button>
+                </div>
+                <div class="export-actions">
+                  <button id="download-sitemap-btn" class="btn btn-ghost btn-sm" type="button">Export Site Map</button>
+                  <button id="download-report-btn" class="btn btn-ghost btn-sm" type="button">Export Report JSON</button>
+                </div>
+              </div>
+
+              <!-- VIEW 1: VULNERABILITY REPORT -->
+              <div id="findings-view" class="view-content active" role="tabpanel">
+                <div class="summary-cards-grid" id="summary-cards">
+                  <div class="summary-card sev-card-high anim-card"><strong id="cnt-high">0</strong><span>High / Critical</span></div>
+                  <div class="summary-card sev-card-medium anim-card"><strong id="cnt-medium">0</strong><span>Medium</span></div>
+                  <div class="summary-card sev-card-low anim-card"><strong id="cnt-low">0</strong><span>Low</span></div>
+                  <div class="summary-card anim-card"><strong id="cnt-tools">0</strong><span>Tool Verified</span></div>
+                </div>
+
+                <!-- Interactive Stacked Severity Distribution Bar -->
+                <div id="report-severity-bar" class="surface-card severity-bar-card anim-card"></div>
+
+                <div class="findings-toolbar">
+                  <input id="finding-search" type="search" placeholder="Search findings by title, evidence, remediation, or URL…">
+                  <div class="toolbar-filter-rows">
+                    <div class="filter-pills" id="severity-filters">
+                      <button data-severity="all" class="f-pill active" type="button">All Severities</button>
+                      <button data-severity="high" class="f-pill pill-high" type="button">High</button>
+                      <button data-severity="medium" class="f-pill pill-medium" type="button">Medium</button>
+                      <button data-severity="low" class="f-pill pill-low" type="button">Low</button>
+                    </div>
+                    <div class="filter-pills" id="source-filters">
+                      <button data-source="all" class="f-pill active" type="button">All Sources</button>
+                      <button data-source="nuclei" class="f-pill" type="button">Nuclei</button>
+                      <button data-source="nikto" class="f-pill" type="button">Nikto</button>
+                      <button data-source="nmap" class="f-pill" type="button">Nmap</button>
+                      <button data-source="sqlmap" class="f-pill" type="button">sqlmap</button>
+                      <button data-source="shodan" class="f-pill" type="button">Shodan</button>
+                      <button data-source="passive_check" class="f-pill" type="button">Passive</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="finding-list" class="finding-list"></div>
+              </div>
+
+              <!-- VIEW 2: SITE MAP -->
+              <div id="sitemap-view" class="view-content hidden" role="tabpanel">
+                <div class="sitemap-overview-card">
+                  <div class="sitemap-meta">
+                    <span class="field-label">Apex Domain</span>
+                    <h2 id="sitemap-root-domain">target.example.com</h2>
+                  </div>
+                  <div class="sitemap-stats-row">
+                    <div class="sitemap-stat">
+                      <span class="num" id="sitemap-total-subs">0</span>
+                      <span class="lbl">Subdomains</span>
+                    </div>
+                    <div class="sitemap-stat">
+                      <span class="num" id="sitemap-total-eps">0</span>
+                      <span class="lbl">Endpoints</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sitemap-filter-bar">
+                  <input id="sitemap-search" type="search" placeholder="Filter subdomains, paths, or query parameters…">
+                  <button id="expand-all-subs" class="btn btn-ghost btn-sm" type="button">Expand All</button>
+                  <button id="collapse-all-subs" class="btn btn-ghost btn-sm" type="button">Collapse All</button>
+                </div>
+
+                <div class="sitemap-subbar">
+                  <div class="sitemap-mode-tabs">
+                    <button id="sitemap-flowchart-btn" class="sm-mode-tab active" type="button">Hierarchy View</button>
+                    <button id="sitemap-treelist-btn" class="sm-mode-tab" type="button">List View</button>
+                  </div>
+                  <div class="sitemap-quick-filters">
+                    <span class="sm-filter-label">Filter:</span>
+                    <button id="filter-all-eps" class="sm-qfilter active" data-qfilter="all" type="button">All Endpoints</button>
+                    <button id="filter-forms-eps" class="sm-qfilter" data-qfilter="forms" type="button">Forms Only</button>
+                    <button id="filter-params-eps" class="sm-qfilter" data-qfilter="params" type="button">Parameters Only</button>
+                  </div>
+                </div>
+
+                <div id="sitemap-flowchart-container" class="flowchart-container">
+                  <div id="flowchart-canvas-view" class="flowchart-canvas-view"></div>
+                </div>
+
+                <div id="subdomains-tree-list" class="subdomains-tree-list hidden"></div>
+              </div>
+            </section>
+          </main>
+
+          <!-- =============================================================== -->
+          <!-- SUBPAGE 4: AI REPORT SUMMARY & REMEDIATIONS                     -->
+          <!-- =============================================================== -->
+          <main id="page-ai-report" class="subpage-view hidden" data-page="ai-report">
+            <div class="page-intro">
+              <div>
+                <h1>AI Security Analyst</h1>
+                <p>Whole-report executive summary, root-cause grouping, and prioritized remediation guidance.</p>
+              </div>
+              <div class="scan-switcher-bar">
+                <label for="ai-scan-select" class="sr-only">Select Scan for AI Report</label>
+                <select id="ai-scan-select" class="scan-select-dropdown"></select>
+                <button id="ai-to-report-btn" class="btn btn-ghost btn-sm" type="button">View Raw Report</button>
+              </div>
+            </div>
+
+            <div id="ai-report-empty-state" class="surface-card empty-page-card hidden">
+              <p>Select or complete a scan first to generate an AI summary and remediation plan.</p>
+              <div class="empty-page-actions">
+                <a href="/scan" class="btn btn-primary" data-route="scan">New Scan</a>
+                <a href="/history" class="btn btn-ghost" data-route="history">Scan History</a>
+              </div>
+            </div>
+
+            <div id="ai-summary-card" class="surface-card ai-summary-card anim-card">
+              <div class="ai-summary-head">
+                <div>
+                  <h2 id="ai-summary-title">Executive Summary &amp; Remediations</h2>
+                  <p id="ai-summary-meta" class="ai-summary-meta">Select a scan to analyze findings and build a prioritized remediation plan.</p>
+                </div>
+                <div class="ai-summary-actions">
+                  <button id="generate-ai-summary-btn" class="btn btn-primary btn-sm" type="button">
+                    <span class="btn-text">Generate AI Summary</span>
+                  </button>
+                  <button id="copy-ai-summary-btn" class="btn btn-ghost btn-sm hidden" type="button">Copy Markdown</button>
+                </div>
+              </div>
+
+              <div class="ai-quick-prompts">
+                <span class="sm-filter-label">Quick Prompts:</span>
+                <button type="button" class="sm-qfilter ai-preset-btn" data-prompt="Summarize the most critical security risks in this report and what I should fix first.">Prioritize Top Risks</button>
+                <button type="button" class="sm-qfilter ai-preset-btn" data-prompt="Provide copy-pasteable Nginx and Apache security header and cookie remediation configurations for the issues found.">Server Hardening Configs</button>
+                <button type="button" class="sm-qfilter ai-preset-btn" data-prompt="Give me safe, non-destructive curl commands to verify the findings and test after applying fixes.">Verification Commands</button>
+              </div>
+
+              <div id="ai-summary-body" class="ai-summary-body">
+                <div class="ai-empty-state">
+                  <p>Click <strong>Generate AI Summary</strong> to analyze the entire scan report and build a prioritized remediation roadmap.</p>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          <!-- =============================================================== -->
+          <!-- SUBPAGE 5: PREVIOUS SCAN DATA ARCHIVE                           -->
+          <!-- =============================================================== -->
+          <main id="page-history" class="subpage-view hidden" data-page="history">
+            <div class="page-intro">
+              <div>
+                <h1>Scan History</h1>
+                <p>Browse previous target assessments, inspect findings, or export raw JSON reports.</p>
+              </div>
+            </div>
+
+            <section class="surface-card anim-card" aria-label="Previous Scans">
+              <div class="history-toolbar">
+                <input id="history-search" type="search" placeholder="Search by target URL or scan ID…">
+                <div class="filter-pills" id="history-status-filters">
+                  <button data-status="all" class="f-pill active" type="button">All</button>
+                  <button data-status="completed" class="f-pill" type="button">Completed</button>
+                  <button data-status="running" class="f-pill" type="button">Running</button>
+                  <button data-status="failed" class="f-pill" type="button">Failed</button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Target</th>
+                      <th>Coverage</th>
+                      <th>Severity</th>
+                      <th>AI Report</th>
+                      <th>Status</th>
+                      <th>Timestamp</th>
+                      <th class="col-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-tbody">
+                    <tr><td colspan="7" class="table-empty">No scan sessions recorded yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </main>
         </div>
 
-        <!-- VIEW 2: VULNERABILITY REPORT -->
-        <div id="findings-view" class="view-content hidden" role="tabpanel">
-          <div class="summary-cards-grid" id="summary-cards">
-            <div class="summary-card sev-card-high"><strong id="cnt-high">0</strong><span>High / Critical</span></div>
-            <div class="summary-card sev-card-medium"><strong id="cnt-medium">0</strong><span>Medium</span></div>
-            <div class="summary-card sev-card-low"><strong id="cnt-low">0</strong><span>Low</span></div>
-            <div class="summary-card"><strong id="cnt-tools">0</strong><span>Tool Verified</span></div>
-          </div>
-
-          <div class="findings-toolbar">
-            <input id="finding-search" type="search" placeholder="Filter by vuln, evidence, or endpoint…">
-            <div class="filter-pills" id="severity-filters">
-              <button data-severity="all" class="f-pill active" type="button">All</button>
-              <button data-severity="high" class="f-pill pill-high" type="button">High</button>
-              <button data-severity="medium" class="f-pill pill-medium" type="button">Medium</button>
-              <button data-severity="low" class="f-pill pill-low" type="button">Low</button>
-            </div>
-            <div class="filter-pills" id="source-filters">
-              <button data-source="all" class="f-pill active" type="button">All Engines</button>
-              <button data-source="nuclei" class="f-pill" type="button">Nuclei</button>
-              <button data-source="nikto" class="f-pill" type="button">Nikto</button>
-              <button data-source="nmap" class="f-pill" type="button">Nmap</button>
-              <button data-source="sqlmap" class="f-pill" type="button">sqlmap</button>
-              <button data-source="shodan" class="f-pill" type="button">Shodan</button>
-              <button data-source="passive_check" class="f-pill" type="button">Passive</button>
-            </div>
-          </div>
-
-          <div id="finding-list" class="finding-list"></div>
-        </div>
-      </section>
-
-      <!-- Scan History -->
-      <section class="card history-card" aria-labelledby="history-heading">
-        <div class="card-head">
-          <div>
-            <span class="card-eyebrow">// SESSION HISTORY</span>
-            <h2 id="history-heading">Recent Targets</h2>
-          </div>
-        </div>
-        <div id="history-list" class="history-list"><p class="empty-state">No sessions yet.</p></div>
-      </section>
-
-      <footer class="app-footer">
-        <p>TARSPECTRA &bull; v2.5 &bull; Local Sandbox 127.0.0.1</p>
-      </footer>
+        <footer class="app-footer">
+          <span>Tarspectra v2.5</span>
+          <span>Local Security Workbench</span>
+        </footer>
+      </div>
     </div>
+
+    <!-- Single Floating AI Chatbot Icon Launcher -->
+    <button id="ai-fab-btn" class="ai-fab-btn" type="button" title="Open AI Security Chatbot" aria-label="Open AI Security Chatbot">
+      <svg class="ai-fab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        <circle cx="9" cy="10" r="1" fill="currentColor"/>
+        <circle cx="12" cy="10" r="1" fill="currentColor"/>
+        <circle cx="15" cy="10" r="1" fill="currentColor"/>
+      </svg>
+      <span class="ai-fab-label">AI Chat</span>
+    </button>
+
+    <!-- Slide-Over AI Chatbot Drawer -->
+    <div id="ai-drawer-backdrop" class="ai-drawer-backdrop hidden" aria-hidden="true"></div>
+    <aside id="ai-chat-drawer" class="ai-chat-drawer hidden" aria-label="Tarspectra AI Security Chatbot">
+      <div class="ai-drawer-header">
+        <div class="ai-drawer-title-group">
+          <div class="ai-drawer-heading-row">
+            <span class="ai-drawer-bot-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <div>
+              <h3>Security Assistant</h3>
+              <p id="ai-drawer-subtitle" class="ai-drawer-subtitle">Select a scan session to begin</p>
+            </div>
+          </div>
+        </div>
+        <div class="ai-drawer-header-actions">
+          <button id="ai-key-toggle-btn" class="tiny-btn" type="button" title="Configure optional AI API key override">API Key</button>
+          <button id="ai-clear-chat-btn" class="tiny-btn" type="button" title="Clear conversation">Clear</button>
+          <button id="close-ai-drawer-btn" class="tiny-btn ai-close-btn" type="button" aria-label="Close AI Chatbot">✕</button>
+        </div>
+      </div>
+
+      <div id="ai-key-bar" class="ai-key-bar hidden">
+        <label for="ai-api-key-input" class="field-label">Optional AI API Key Override</label>
+        <input id="ai-api-key-input" type="password" placeholder="Using server AI key by default (leave blank)" autocomplete="off">
+        <span id="ai-server-key-status" class="ai-key-hint">Checking server AI status…</span>
+      </div>
+
+      <div id="ai-focus-banner" class="ai-focus-banner hidden">
+        <div class="ai-focus-info">
+          <span class="ai-focus-tag">Focused Bug</span>
+          <strong id="ai-focus-title">Finding title</strong>
+        </div>
+        <button id="ai-clear-focus-btn" class="tiny-btn" type="button">Full Report</button>
+      </div>
+
+      <div id="ai-chat-suggestions" class="ai-chat-suggestions"></div>
+
+      <div id="ai-chat-messages" class="ai-chat-messages">
+        <div class="ai-msg ai-msg-assistant">
+          <div class="ai-msg-role">Tarspectra AI</div>
+          <div class="ai-msg-content">
+            <p>Load a completed scan or run a new target audit, then ask me about any vulnerability found, its impact, verification steps, or remediation code.</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="ai-chat-form" class="ai-chat-input-bar">
+        <textarea id="ai-chat-input" rows="2" placeholder="Ask about a finding, remediation, or the full report… (Enter to send)" required></textarea>
+        <button id="ai-chat-send-btn" class="btn btn-primary btn-sm ai-send-btn" type="submit">Send</button>
+      </form>
+    </aside>
 
     <script src="/app.js"></script>
   </body>

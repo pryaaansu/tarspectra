@@ -330,31 +330,21 @@ def check_cookies(response):
                 )
             )
         if "httponly" not in cookie_lower:
-            # Skip non-session cookies (analytics, etc.) — only flag if name suggests session/auth
+            # Only flag cookies whose names suggest session/auth; ignore analytics/tracking cookies
             is_likely_session = any(
                 t in cookie_name.lower()
                 for t in ("sess", "auth", "token", "user", "uid", "account", "login", "id")
             )
-            severity = "medium" if is_likely_session else "low"
-            findings.append(
-                _finding(
-                    "cookie_without_httponly",
-                    "Cookie missing HttpOnly attribute",
-                    severity,
-                    f"Cookie '{cookie_name}' lacks the HttpOnly attribute.",
-                    "Mark session cookies HttpOnly unless client-side JavaScript truly needs to read them.",
+            if is_likely_session:
+                findings.append(
+                    _finding(
+                        "cookie_without_httponly",
+                        "Cookie missing HttpOnly attribute",
+                        "medium",
+                        f"Session cookie '{cookie_name}' lacks the HttpOnly attribute.",
+                        "Mark session cookies HttpOnly unless client-side JavaScript truly needs to read them.",
+                    )
                 )
-            )
-        if "samesite" not in cookie_lower:
-            findings.append(
-                _finding(
-                    "cookie_without_samesite",
-                    "Cookie missing SameSite attribute",
-                    "low",
-                    f"Cookie '{cookie_name}' lacks a SameSite attribute (cross-site request risk).",
-                    "Set SameSite=Lax or SameSite=Strict where application flows permit it.",
-                )
-            )
 
     # Deduplicate by (id, cookie_name snippet)
     seen = set()

@@ -66,84 +66,109 @@ HARDENING_CHECK_IDS = {
 }
 
 
+INFORMATIONAL_CHECK_IDS = {
+    "cookie_without_samesite",
+}
+
+INFORMATIONAL_TITLE_MARKERS = (
+    "cookie missing samesite attribute",
+    "nikto cannot test http/3 over quic",
+)
+
+
+def _is_informational_finding(finding: dict) -> bool:
+    if str(finding.get("severity", "")).lower() == "info":
+        return True
+    fid = str(finding.get("id", "")).lower()
+    if fid in INFORMATIONAL_CHECK_IDS:
+        return True
+    title = str(finding.get("type") or finding.get("title") or "").lower()
+    return any(marker in title for marker in INFORMATIONAL_TITLE_MARKERS)
+
+
 def consolidate_findings(annotated_results: list[dict], tool_findings: list[dict] = None) -> list[dict]:
     """
-    Consolidate findings across pages into a true-positive, non-redundant list.
-
-    Instead of listing 'Missing CSP' 60 times for 60 crawled pages, it consolidates
-    host-wide configuration findings into a single actionable card per host, with
-    sample endpoints and affected page count.
+    Consolidate identical findings across pages into one actionable finding box
+    with all unique affected URLs attached, while dropping informational noise.
     """
-    consolidated = []
-    host_findings_tracker = defaultdict(lambda: {
-        "finding": None,
-        "affected_urls": [],
-        "count": 0,
-    })
+    grouped: dict[tuple, dict] = {}
+
+    def _add_occurrence(group_key: tuple, base_data: dict, url: str):
+        if group_key not in grouped:
+            entry = dict(base_data)
+            entry["_urls"] = []
+            entry["_seen_urls"] = set()
+            grouped[group_key] = entry
+        entry = grouped[group_key]
+        if url and url not in entry["_seen_urls"]:
+            entry["_seen_urls"].add(url)
+            entry["_urls"].append(url)
 
     # 1. Process passive and reflection findings from crawled pages
     for item in annotated_results:
         url = item.get("url", "")
         host = urlparse(url).netloc or "target"
 
-        # Passive findings
         for f in item.get("passive_findings", []):
+            if _is_informational_finding(f):
+                continue
             fid = f.get("id", "")
+            title = f.get("type") or f.get("title") or fid
             if fid in HOST_LEVEL_CHECK_IDS:
-                # Group by host and finding ID
-                key = (host, fid)
-                tracker = host_findings_tracker[key]
-                if tracker["finding"] is None:
-                    tracker["finding"] = dict(f)
-                    tracker["finding"]["target_host"] = host
-                    tracker["finding"]["scope"] = "Host Configuration"
-                    tracker["finding"]["category"] = "Hardening & Best Practice" if fid in HARDENING_CHECK_IDS else "Vulnerability"
-                tracker["affected_urls"].append(url)
-                tracker["count"] += 1
+                finding_copy = dict(f)
+                finding_copy["target_host"] = host
+                finding_copy["scope"] = "Host Configuration"
+                finding_copy["category"] = "Hardening & Best Practice" if fid in HARDENING_CHECK_IDS else "Vulnerability"
+                _add_occurrence(("host", host, fid or title), finding_copy, url)
             else:
-                # Page-specific finding (e.g. form hygiene, sensitive disclosure, mixed content)
                 finding_copy = dict(f)
                 finding_copy["url"] = url
                 finding_copy["scope"] = "Page Endpoint"
                 finding_copy["category"] = "Vulnerability"
-                consolidated.append(finding_copy)
+                _add_occurrence(("passive", host, fid or title), finding_copy, url)
 
-        # Reflection findings
         for f in item.get("reflection_findings", []):
+            if _is_informational_finding(f):
+                continue
+            title = f.get("type") or f.get("title") or f.get("id", "reflection")
             finding_copy = dict(f)
             finding_copy["url"] = url
             finding_copy["scope"] = "Parameter Reflection"
             finding_copy["category"] = "Vulnerability"
-            consolidated.append(finding_copy)
+            _add_occurrence(("reflection", host, title), finding_copy, url)
 
-    # Finalize consolidated host-level findings
-    for (host, fid), tracker in host_findings_tracker.items():
-        base_f = tracker["finding"]
-        total = tracker["count"]
-        samples = tracker["affected_urls"][:4]
-        samples_str = ", ".join(samples)
-        if total > 4:
-            samples_str += f" and {total - 4} more pages"
-
-        base_f["url"] = f"https://{host}" if not host.startswith("http") else host
-        base_f["affected_count"] = total
-        base_f["sample_urls"] = tracker["affected_urls"][:10]
-        base_f["evidence"] = f"{base_f.get('evidence', '')} (Observed across {total} crawled pages on {host}: {samples_str})"
-        consolidated.append(base_f)
-
-    # 2. Add open-source tool findings (Nuclei, Nikto, Nmap, sqlmap)
-    seen_tool_keys = set()
+    # 2. Add open-source tool findings (Nuclei, Nikto, Nmap, sqlmap, Shodan)
     for tf in (tool_findings or []):
-        t_key = (tf.get("source"), tf.get("title"), tf.get("uri"))
-        if t_key in seen_tool_keys:
+        if _is_informational_finding(tf):
             continue
-        seen_tool_keys.add(t_key)
         tf_copy = dict(tf)
         tf_copy.setdefault("scope", "Automated Tool")
         tf_copy.setdefault("category", "Vulnerability")
-        consolidated.append(tf_copy)
+        src = tf_copy.get("source", "tool")
+        title = tf_copy.get("title") or tf_copy.get("type") or "Tool Finding"
+        target_url = tf_copy.get("url") or tf_copy.get("uri") or ""
+        _add_occurrence(("tool", src, title), tf_copy, target_url)
 
-    # Sort: High -> Medium -> Low
+    # Finalize grouped findings with full affected_urls list
+    consolidated = []
+    for entry in grouped.values():
+        urls = entry.pop("_urls", [])
+        entry.pop("_seen_urls", None)
+        if urls:
+            entry["affected_urls"] = urls
+            entry["sample_urls"] = urls[:10]
+            entry["affected_count"] = len(urls)
+            if not entry.get("url") and not entry.get("uri"):
+                entry["url"] = urls[0]
+            elif entry.get("scope") == "Host Configuration":
+                host = entry.get("target_host") or urlparse(urls[0]).netloc or "target"
+                entry["url"] = f"https://{host}" if not str(host).startswith("http") else host
+        else:
+            entry["affected_urls"] = []
+            entry["affected_count"] = 1
+        consolidated.append(entry)
+
+    # Sort: Critical/High -> Medium -> Low
     consolidated.sort(
         key=lambda item: (
             -severity_to_level(item.get("severity", "low")),
